@@ -3,10 +3,12 @@ import numpy as np
 
 
 
-def average_lines(lines, frame_shape):
+def average_lines(lines, frame_shape, lane_fit_config=None):
     height, width = frame_shape[:2]
     left_fits = []
     right_fits = []
+    lane_fit_config = lane_fit_config or {}
+    min_abs_slope = lane_fit_config.get("min_abs_slope", 0)
 
     if lines is None:
         return None, None
@@ -17,7 +19,7 @@ def average_lines(lines, frame_shape):
             continue  # vertical line, undefined slope, skip it
 
         slope, intercept = np.polyfit((x1, x2), (y1, y2), 1)
-        if np.isclose(slope, 0):
+        if abs(slope) < min_abs_slope:
             continue
 
         if slope < 0:
@@ -25,15 +27,16 @@ def average_lines(lines, frame_shape):
         else:
             right_fits.append((slope, intercept))
 
-    left_line = make_line(left_fits, height) if left_fits else None
-    right_line = make_line(right_fits, height) if right_fits else None
+    left_line = make_line(left_fits, height, lane_fit_config) if left_fits else None
+    right_line = make_line(right_fits, height, lane_fit_config) if right_fits else None
     return left_line, right_line
 
 
-def make_line(fits, height):
+def make_line(fits, height, lane_fit_config=None):
     slope, intercept = np.average(fits, axis=0)
-    y1 = height              
-    y2 = int(height * 0.6)   
+    lane_fit_config = lane_fit_config or {}
+    y1 = int(height * lane_fit_config.get("y_max_ratio", 1.0))
+    y2 = int(height * lane_fit_config.get("y_min_ratio", 0.6))
     x1 = int((y1 - intercept) / slope)
     x2 = int((y2 - intercept) / slope)
     return (x1, y1, x2, y2)

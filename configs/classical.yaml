@@ -1,0 +1,37 @@
+# Tuned parameters for the classical (Canny + Hough) lane detection pipeline.
+# Values below reflect what was validated in notebooks/02_classical_pipeline_dev.ipynb
+
+preprocessing:
+  gaussian_blur:
+    kernel_size: [5, 5]
+    sigma: 0
+
+canny:
+  threshold1: 50
+  threshold2: 150
+
+roi:
+  # Expressed as ratios of (width, height) so this generalizes across
+  # image resolutions. Order: bottom-left, top-left, top-right, bottom-right.
+  bottom_left:  [0.00, 1.00]
+  top_left:     [0.40, 0.40]
+  top_right:    [0.70, 0.40]
+  bottom_right: [1.00, 1.00]
+
+hough:
+  rho: 2
+  theta_deg: 1          # converted to np.pi/180 in code
+  threshold: 50
+  min_line_length: 40
+  max_line_gap: 150
+
+lane_fit:
+  # slope filter: segments with |slope| below this are discarded as noise
+  min_abs_slope: 0.3
+  # extrapolation range as ratio of image height
+  y_min_ratio: 0.40
+  y_max_ratio: 1.00
+
+draw:
+  color_bgr: [255, 0, 0]
+  thickness: 5
