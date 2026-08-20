@@ -1,4 +1,4 @@
-import cv2
+
 import numpy as np 
 
 
@@ -12,11 +12,13 @@ def average_lines(lines, frame_shape):
         return None, None
 
     for line in lines:
-        x1, y1, x2, y2 = line[0]
+        x1, y1, x2, y2 = np.asarray(line).reshape(-1)
         if x1 == x2:
             continue  # vertical line, undefined slope, skip it
 
         slope, intercept = np.polyfit((x1, x2), (y1, y2), 1)
+        if np.isclose(slope, 0):
+            continue
 
         if slope < 0:
             left_fits.append((slope, intercept))
@@ -30,8 +32,8 @@ def average_lines(lines, frame_shape):
 
 def make_line(fits, height):
     slope, intercept = np.average(fits, axis=0)
-    y1 = height              # bottom of the frame
-    y2 = int(height * 0.6)   # a bit above the middle -- rough "horizon" cutoff
+    y1 = height              
+    y2 = int(height * 0.6)   
     x1 = int((y1 - intercept) / slope)
     x2 = int((y2 - intercept) / slope)
     return (x1, y1, x2, y2)
