@@ -1,9 +1,11 @@
 # Lane Detection Project - TuSimple Canny/Hough + U-Net
 
 ## Project Overview
+
 Complete lane detection system with classical computer vision and deep learning approaches.
 
 ## Repository Structure
+
 ```
 lanedet/              # Main package (30+ Python files)
   classical/          # Canny/Hough + robust fit pipeline
@@ -24,14 +26,25 @@ scripts/              # Utility scripts
 ```
 
 ## Generated Visualizations
-Run evaluation to produce these images in `runs/`:
 
-| Image | Description |
-|-------|-------------|
-| `docs/images/classical_detection.jpg` | Classical Canny/Hough detected lanes on synthetic road |
-| `docs/images/classical_detection_result.jpg` | Classical result with F1 score and centered/departure label |
-| `docs/images/deep_segmentation.jpg` | U-Net 5-class segmentation mask output |
-| `docs/images/deep_lane_detection.jpg` | U-Net predicted lane lines on synthetic image |
+Here are sample outputs from the project (images generated at runtime via the evaluation commands):
+
+<img src="docs/images/classical_detection.jpg" width="400" alt="Classical Canny/Hough lane detection"/>
+<em>Classical detector: Canny edge detection + HoughLinesP + robust line fitting</em><br>
+
+<img src="docs/images/classical_detection_result.jpg" width="400" alt="Classical result with metrics"/>
+<em>Shows F1 score and centered/departure status</em><br>
+
+<div style="display: flex; gap: 20px; margin-top: 20px;">
+  <div style="flex: 1;">
+    <img src="docs/images/deep_segmentation.jpg" width="400" alt="Deep U-Net segmentation"/><br>
+    *U-Net output: 5-class segmentation mask (background + 4 lane classes)*
+  </div>
+  <div style="flex: 1;">
+    <img src="docs/images/deep_lane_detection.jpg" width="400" alt="Deep lane detection"/><br>
+    *U-Net predicted lane lines on synthetic image*
+  </div>
+</div>
 
 ## Quick Start
 
@@ -50,8 +63,10 @@ python -m lanedet train-unet --config configs/deep.yaml
 ```
 
 ## Test Results
+
 - **Classical**: ~75% F1 on ego-boundary, ~64% on all 4 lanes, ~25ms latency
 - **Deep**: mIoU tracked during 6-epoch training
 
 ## GitHub Actions
+
 CI runs lint + pytest on every push/PR.
