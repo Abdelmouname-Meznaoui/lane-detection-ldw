@@ -1,37 +1,76 @@
-# Tuned parameters for the classical (Canny + Hough) lane detection pipeline.
-# Values below reflect what was validated in notebooks/02_classical_pipeline_dev.ipynb
+# Classical (Canny + Hough + robust fit) lane detector.
+# The two boundaries kept here are the ego-lane boundaries used by the
+# lane-departure warning. All positions are ratios of (width, height), so the
+# configuration transfers across resolutions.
 
 preprocessing:
   gaussian_blur:
     kernel_size: [5, 5]
     sigma: 0
+  clahe:
+    enabled: true
+    clip_limit: 2.0
+    tile_grid_size: [8, 8]
 
 canny:
+  # Auto thresholds scale the median intensity of the CLAHE image.
+  auto: true
+  auto_low_scale: 0.55
+  auto_high_scale: 1.35
   threshold1: 50
   threshold2: 150
 
 roi:
-  # Expressed as ratios of (width, height) so this generalizes across
-  # image resolutions. Order: bottom-left, top-left, top-right, bottom-right.
-  bottom_left:  [0.00, 1.00]
-  top_left:     [0.40, 0.40]
-  top_right:    [0.70, 0.40]
+  # Order: bottom-left, top-left, top-right, bottom-right.
+  bottom_left: [0.00, 1.00]
+  top_left: [0.40, 0.40]
+  top_right: [0.70, 0.40]
   bottom_right: [1.00, 1.00]
 
+color_filter:
+  # Optional paint gate. It helps on clean, well-exposed roads but can erase
+  # faint markings in strong sunlight or shadow, so it is opt-in.
+  enabled: false
+  min_lightness: 150
+  min_contrast: 12
+  local_background_sigma: 15
+  dilate_kernel: 5
+
 hough:
-  rho: 2
-  theta_deg: 1          # converted to np.pi/180 in code
-  threshold: 50
-  min_line_length: 40
-  max_line_gap: 150
+  rho: 1
+  theta_deg: 0.5
+  threshold: 22
+  min_line_length: 20
+  max_line_gap: 90
+  min_dy: 12
+  min_abs_slope: 0.12
+  max_abs_slope: 3.0
 
 lane_fit:
-  # slope filter: segments with |slope| below this are discarded as noise
-  min_abs_slope: 0.3
-  # extrapolation range as ratio of image height
-  y_min_ratio: 0.40
-  y_max_ratio: 1.00
+  # degree 1 is the stable default; set 2 for stronger curvature if needed.
+  degree: 1
+  quadratic_min_segments: 8
+  min_segments: 2
+  min_y_span: 40
+  y_padding: 20
+  inlier_residual_px: 14
+  robust_iterations: 4
+  support_scale: 6000
+  x_margin_ratio: 0.25
+  center_margin_ratio: 0.12
+  max_curvature_px: 3200
+
+temporal:
+  # Used when processing a clip: 1.0 = no smoothing, 0.0 = frozen.
+  alpha: 0.65
+  max_missing_frames: 8
+
+ldw:
+  # Offset relative to the lane width: warn at 20%, critical at 38%.
+  warning_ratio: 0.20
+  critical_ratio: 0.38
+  smoothing: 0.55
 
 draw:
-  color_bgr: [255, 0, 0]
+  color_bgr: [80, 220, 80]
   thickness: 5

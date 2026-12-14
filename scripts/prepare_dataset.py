@@ -1,38 +1,75 @@
-import torch 
-import torch.nn as nn 
+"""Prepare/verify the TuSimple dataset and write a split manifest.
 
-class Double_conv (nn.Module):
-    def __init(self,in_c,out_c):
-        super().__init()
-        self.block = nn.Sequential(
-            nn.Conv2d(in_c, out_c, 3, padding=1), nn.BatchNorm2d(out_c), nn.ReLU(inplace=True),
-            nn.Conv2d(out_c, out_c, 3, padding=1), nn.BatchNorm2d(out_c), nn.ReLU(inplace=True)
-)
-    def forward (self,x):
-        return self.block(x)
+The raw dataset is large and is intentionally git-ignored. This script checks
+the expected layout and writes a small JSON manifest that is handy for reports.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from lanedet.config import ensure_dir, load_config
+from lanedet.data import DatasetPaths, load_frame_labels, split_frames
 
 
-class Unet (nn.Module) :
-    def __init__ (self,in_c=3,out_c=1,base=32):
-        super.__init__()
-        self.enc1 = Double_conv(in_c, base)
-        self.enc2 = Double_conv(base, base * 2)
-        self.enc3 = Double_conv(base * 2, base * 4)
-        self.pool= nn.MaxPool2d(2)
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="configs/deep.yaml")
+    parser.add_argument("--output", default="data/processed/manifest.json")
+    parser.add_argument("--verify", action="store_true", help="check every image and mask path")
+    return parser.parse_args()
 
-        self.bottleneck = Double_conv(base * 4, base * 8)
 
-        # --- Decoder (expanding path) ---
-        # ConvTranspose2d is the "upsampling" convolution: it doubles the spatial
-        # size back up (the mirror image of pool). After each upsample, we
-        # torch.cat (concatenate) it with the matching encoder output saved 12
-        # earlier -- this is the "skip connection" that hands back the fine
-        # spatial detail (e.g. thin lane-line edges) that pooling discarded.
-        self.up3= nn.ConvTranspose2d(base * 8, base * 4, 2, stride=2)
-        self.dec3 = Double_conv(base * 8, base * 4) # base*8 in = upsampled + self.up2= nn.ConvTranspose2d(base * 4, base * 2, 2, stride=2)
-        self.dec2 = Double_conv(base * 4, base * 2)
-        self.up1= nn.ConvTranspose2d(base * 2, base, 2, stride=2)
-        self.dec1 = Double_conv(base * 2, base)
-        # Final 1x1 conv collapses features down to 1 channel: a per-pixel
-        # "how likely is this a lane pixel" score.
-        self.out = nn.Conv2d(base, out_c, 1)
+def main() -> None:
+    args = parse_args()
+    config = load_config(args.config)
+    paths = DatasetPaths.from_config(config)
+
+    manifest: dict[str, object] = {"root": str(paths.root), "splits": {}}
+    for split in ("train", "test"):
+        frames = load_frame_labels(
+            paths.labels_for_split(split),
+            paths.images_for_split(split),
+            paths.mask_root,
+            require_images=args.verify,
+        )
+        if args.verify:
+            missing_masks = [frame.raw_file for frame in frames if frame.mask_path is None]
+            if missing_masks:
+                raise SystemExit(f"{split}: {len(missing_masks)} frames have no mask, e.g. {missing_masks[:3]}")
+
+        if split == "train":
+            train_frames, val_frames = split_frames(
+                frames,
+                val_fraction=float(config.get("train", {}).get("val_fraction", 0.1)),
+                seed=int(config.get("train", {}).get("seed", 42)),
+            )
+            split_info = {
+                "frames": len(frames),
+                "train": len(train_frames),
+                "val": len(val_frames),
+                "masks": sum(frame.mask_path is not None for frame in frames),
+                "four_lane_labels": sum(len(frame.lanes) == 4 for frame in frames),
+                "example_files": [frame.raw_file for frame in frames[:5]],
+            }
+        else:
+            split_info = {
+                "frames": len(frames),
+                "masks": sum(frame.mask_path is not None for frame in frames),
+                "four_lane_labels": sum(len(frame.lanes) == 4 for frame in frames),
+                "example_files": [frame.raw_file for frame in frames[:5]],
+            }
+        manifest["splits"][split] = split_info
+        print(f"{split}: {split_info}")
+
+    output = Path(args.output)
+    ensure_dir(output.parent)
+    with output.open("w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=2)
+    print(f"wrote {output}")
+
+
+if __name__ == "__main__":
+    main()

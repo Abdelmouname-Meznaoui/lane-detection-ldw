@@ -1,0 +1,35 @@
+# Deep lane segmentation on the TuSimple labels converted to four lane classes.
+
+data:
+  root: data/raw
+  train_images: train_set
+  test_images: test_set
+  mask_root: train_set/seg_label
+  train_labels: train_set/seg_label/train_val.jsonl
+  test_labels: train_set/seg_label/test.jsonl
+  num_lanes: 4
+  num_classes: 5
+
+image_size: [256, 512]
+
+train:
+  epochs: 6
+  batch_size: 8
+  lr: 0.001
+  weight_decay: 0.0001
+  num_workers: 0
+  val_fraction: 0.10
+  seed: 42
+  max_train: null
+  max_val: 300
+  base_channels: 24
+  class_weights: [0.30, 1.0, 1.0, 1.0, 1.0]
+  dice_weight: 0.5
+  color_jitter: 0.15
+  device: auto
+  output_dir: runs/deep
+  checkpoint_dir: models
+
+evaluation:
+  tolerance_px: 20.0
+  threshold: 0.5
