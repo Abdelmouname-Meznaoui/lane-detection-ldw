@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lane-detection-ldw"
 version = "1.0.0"
-description = "Classical + deep lane detection and lane-departure warning on TuSimple"
+description = "Lane detection and lane-departure warning system on TuSimple benchmark: classical Canny/Hough pipeline with robust fitting, and a U-Net deep learning model for end-to-end segmentation evaluation."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
